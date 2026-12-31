@@ -1,5 +1,5 @@
 
-name: Build Minecraft mod
+name: Build Zombie Apocalypse
 
 on:
   workflow_dispatch:
@@ -9,8 +9,9 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+
     steps:
-      - name: Checkout source
+      - name: Checkout repository
         uses: actions/checkout@v4
 
       - name: Set up Java 21
@@ -19,12 +20,37 @@ jobs:
           distribution: temurin
           java-version: '21'
 
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.10.2'
+
+      - name: Extract mod source
+        run: |
+          ZIP=$(find . -maxdepth 2 -type f -iname '*.zip' | head -n 1)
+          if [ -z "$ZIP" ]; then
+            echo "Source ZIP not found"
+            exit 1
+          fi
+          mkdir -p "$RUNNER_TEMP/modsrc"
+          unzip -q "$ZIP" -d "$RUNNER_TEMP/modsrc"
+          BUILD_FILE=$(find "$RUNNER_TEMP/modsrc" -name build.gradle -type f | head -n 1)
+          if [ -z "$BUILD_FILE" ]; then
+            echo "build.gradle not found"
+            exit 1
+          fi
+          echo "PROJECT_DIR=$(dirname "$BUILD_FILE")" >> "$GITHUB_ENV"
+
       - name: Build mod
-        run: gradle build --no-daemon
+        run: |
+          cd "$PROJECT_DIR"
+          gradle build --no-daemon
+          mkdir -p "$GITHUB_WORKSPACE/out"
+          cp build/libs/*.jar "$GITHUB_WORKSPACE/out/"
 
       - name: Upload JAR
         uses: actions/upload-artifact@v4
         with:
           name: ZombieApocalypse-jar
-          path: build/libs/*.jar
+          path: out/*.jar
           if-no-files-found: error
