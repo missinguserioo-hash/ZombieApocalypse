@@ -44,6 +44,7 @@ jobs:
       - name: Build mod
         run: |
           cd "$PROJECT_DIR"
+          sed -i "s/RepositoriesMode.FAIL_ON_PROJECT_REPOS/RepositoriesMode.PREFER_PROJECT/g" settings.gradle
           gradle build --no-daemon
           mkdir -p "$GITHUB_WORKSPACE/out"
           cp build/libs/*.jar "$GITHUB_WORKSPACE/out/"
